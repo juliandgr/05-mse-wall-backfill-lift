@@ -1,28 +1,28 @@
-export const FT_TO_M = 0.3048;
-export const IN_TO_MM = 25.4;
-export const PSF_TO_KPA = 0.0478803;
-export const KIPFT_TO_KNM = 14.5939;
-
-export function formatLength(feet, unitSystem, decimals = 1) {
-  return unitSystem === 'si'
-    ? `${(feet * FT_TO_M).toFixed(decimals)} m`
-    : `${feet.toFixed(decimals)} ft`;
+export function formatFt(ft, unitSystem, dec = 1) {
+  if (unitSystem === 'si') {
+    return `${(ft * 0.3048).toFixed(dec)} m`;
+  }
+  return `${ft.toFixed(dec)} ft`;
 }
 
-export function formatInches(inches, unitSystem, decimals = 1) {
-  return unitSystem === 'si'
-    ? `${Math.round(inches * IN_TO_MM)} mm`
-    : `${inches.toFixed(decimals)} in`;
+export function formatIn(inches, unitSystem) {
+  if (unitSystem === 'si') {
+    return `${(inches * 25.4).toFixed(0)} mm`;
+  }
+  return `${inches.toFixed(2)} in`;
 }
 
-export function formatPressure(psf, unitSystem) {
-  return unitSystem === 'si'
-    ? `${(psf * PSF_TO_KPA).toFixed(1)} kPa`
-    : `${Math.round(psf)} psf`;
+export function formatPsf(psf, unitSystem) {
+  if (unitSystem === 'si') {
+    return `${(psf * 0.04788).toFixed(1)} kPa`;
+  }
+  return `${psf.toFixed(0)} psf`;
 }
 
-export function formatThrust(kipFt, unitSystem) {
-  return unitSystem === 'si'
-    ? `${(kipFt * KIPFT_TO_KNM).toFixed(1)} kN/m`
-    : `${kipFt.toFixed(1)} k/ft`;
+export function formatThrust(kipPerFt, unitSystem) {
+  if (unitSystem === 'si') {
+    // 1 kip/ft = 14.5939 kN/m
+    return `${(kipPerFt * 14.5939).toFixed(0)} kN/m`;
+  }
+  return `${kipPerFt.toFixed(1)} kip/ft`;
 }

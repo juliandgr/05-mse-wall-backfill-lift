@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self';" />
     <meta name="referrer" content="no-referrer" />
-    <title>MSE Wall Stability — Winter Pass Diorama</title>
+    <title>MSE Retaining Wall &amp; Drainage — Snowy Mountain Pass Diorama</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -17,23 +17,31 @@
     <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
       <div class="loading-card">
         <div class="loading-spinner" aria-hidden="true"></div>
-        <span class="loading-title">MSE Wall Stability</span>
-        <span class="loading-sub" id="loading-sub">Preparing winter pass cutaway…</span>
+        <span class="loading-title">MSE Retaining Wall &amp; Drainage</span>
+        <span class="loading-sub" id="loading-sub">Preparing snowy mountain pass…</span>
       </div>
     </div>
 
     <div id="canvas-container"></div>
 
+    <!-- Projected 3D Engineering Callout Layer -->
+    <div id="callout-layer" class="callout-layer" aria-hidden="true">
+      <div class="scene-tag" id="tag-rankine">Rankine 63°</div>
+      <div class="scene-tag" id="tag-geogrid">Straps L/H 0.78</div>
+      <div class="scene-tag" id="tag-water">Chimney Drain ON</div>
+      <div class="scene-tag" id="tag-crest">Crest Bulge 0.0 in</div>
+    </div>
+
     <!-- Top Header -->
     <header class="hud-header">
       <div class="title-block">
         <span class="eyebrow">Conceptual Field Simulation</span>
-        <h1>MSE Wall Stability</h1>
+        <h1>MSE Retaining Wall &amp; Drainage</h1>
       </div>
       <div class="header-actions">
         <div class="status-pill is-clear" id="status-pill" role="status" aria-live="polite">
           <span class="status-dot"></span>
-          <span id="status-text">Stable Conceptual Wall</span>
+          <span id="status-text">Within Ref Margin</span>
         </div>
         <div class="unit-toggle" role="group" aria-label="Unit system">
           <button type="button" id="btn-unit-us" class="is-active" data-unit="us">US</button>
@@ -57,7 +65,7 @@
     </header>
 
     <!-- Primary Telemetry Strip -->
-    <aside class="telemetry-strip" aria-label="Live MSE wall telemetry">
+    <aside class="telemetry-strip" aria-label="Live MSE geotechnical telemetry">
       <div class="metric">
         <span class="metric-label"><span class="lbl-full">FS Sliding</span><span class="lbl-short">SLD</span></span>
         <span class="metric-value" id="metric-slide">--</span>
@@ -67,16 +75,16 @@
         <span class="metric-value" id="metric-ot">--</span>
       </div>
       <div class="metric">
-        <span class="metric-label"><span class="lbl-full">Total Thrust</span><span class="lbl-short">THR</span></span>
-        <span class="metric-value" id="metric-thrust">-- k/ft</span>
+        <span class="metric-label"><span class="lbl-full">Strap L/H</span><span class="lbl-short">L/H</span></span>
+        <span class="metric-value" id="metric-lh">--</span>
       </div>
       <div class="metric">
-        <span class="metric-label"><span class="lbl-full">Grid Ratio</span><span class="lbl-short">L/H</span></span>
-        <span class="metric-value" id="metric-ratio">--</span>
+        <span class="metric-label"><span class="lbl-full">Lat. Thrust</span><span class="lbl-short">THR</span></span>
+        <span class="metric-value" id="metric-thrust">--</span>
       </div>
       <div class="metric">
-        <span class="metric-label"><span class="lbl-full">Panel Bulge</span><span class="lbl-short">BLG</span></span>
-        <span class="metric-value" id="metric-bulge">-- in</span>
+        <span class="metric-label"><span class="lbl-full">Face Bulge</span><span class="lbl-short">BLG</span></span>
+        <span class="metric-value" id="metric-bulge">--</span>
       </div>
     </aside>
 
@@ -85,43 +93,55 @@
       <div class="panel-section">
         <div class="section-label">Scenarios</div>
         <div class="preset-row">
-          <button type="button" class="preset-btn is-active" data-preset="stable">Stable</button>
-          <button type="button" class="preset-btn" data-preset="short">Short Grid</button>
-          <button type="button" class="preset-btn" data-preset="hydro">Hydro Fail</button>
+          <button type="button" class="preset-btn is-active" data-preset="design">FHWA Ref</button>
+          <button type="button" class="preset-btn" data-preset="short">Short Straps</button>
+          <button type="button" class="preset-btn" data-preset="hydro">Blocked Drain</button>
         </div>
       </div>
 
       <div class="panel-section">
         <div class="control-row">
           <div class="control-head">
+            <label for="ctrl-soil">Backfill Soil (φ)</label>
+            <span class="ctrl-val" id="val-soil">36°</span>
+          </div>
+          <select id="ctrl-soil" class="ctrl-select">
+            <option value="granular" selected>Select Granular (φ = 36°)</option>
+            <option value="silty">Silty Sand (φ = 30°)</option>
+            <option value="clay">Wet Clay Fill (φ = 22°)</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
             <label for="ctrl-height">Wall Height (H)</label>
-            <span class="ctrl-val" id="val-height">16.0 ft</span>
+            <span class="ctrl-val" id="val-height">22.0 ft</span>
           </div>
-          <input id="ctrl-height" type="range" min="10" max="24" step="1" value="16" />
+          <input id="ctrl-height" type="range" min="12" max="30" step="1" value="22" />
         </div>
 
         <div class="control-row">
           <div class="control-head">
-            <label for="ctrl-ratio">Geogrid Length (L/H)</label>
-            <span class="ctrl-val" id="val-ratio">0.75 H</span>
+            <label for="ctrl-ratio">Geogrid Ratio (L / H ≥ 0.70)</label>
+            <span class="ctrl-val" id="val-ratio">0.78</span>
           </div>
-          <input id="ctrl-ratio" type="range" min="0.4" max="0.95" step="0.05" value="0.75" />
+          <input id="ctrl-ratio" type="range" min="0.40" max="0.90" step="0.02" value="0.78" />
         </div>
 
         <div class="control-row">
           <div class="control-head">
-            <label for="ctrl-surcharge">Crest Surcharge (q)</label>
-            <span class="ctrl-val" id="val-surcharge">250 psf</span>
+            <label for="ctrl-moist">Snowmelt Saturation</label>
+            <span class="ctrl-val" id="val-moist">35%</span>
           </div>
-          <input id="ctrl-surcharge" type="range" min="0" max="500" step="25" value="250" />
+          <input id="ctrl-moist" type="range" min="0" max="90" step="5" value="35" />
         </div>
 
         <div class="control-row">
           <div class="control-head">
-            <label for="ctrl-water">Backfill Water Level</label>
-            <span class="ctrl-val" id="val-water">15%</span>
+            <label for="ctrl-surch">Traffic Surcharge (q)</label>
+            <span class="ctrl-val" id="val-surch">250 psf</span>
           </div>
-          <input id="ctrl-water" type="range" min="0" max="90" step="5" value="15" />
+          <input id="ctrl-surch" type="range" min="0" max="450" step="25" value="250" />
         </div>
       </div>
 
@@ -137,24 +157,16 @@
       <div class="panel-section toggles-grid">
         <label class="toggle-chip">
           <input type="checkbox" id="chk-drain" checked />
-          <span>Drainage</span>
+          <span>Chimney Drain</span>
         </label>
         <label class="toggle-chip">
-          <input type="checkbox" id="chk-pressure" checked />
-          <span>Force Bars</span>
-        </label>
-        <label class="toggle-chip">
-          <input type="checkbox" id="chk-wedge" checked />
-          <span>Slip Plane</span>
-        </label>
-        <label class="toggle-chip">
-          <input type="checkbox" id="chk-snow" checked />
-          <span>Snowfall</span>
+          <input type="checkbox" id="chk-tags" checked />
+          <span>3D Labels</span>
         </label>
       </div>
 
       <div class="panel-note" id="panel-advisory">
-        Adjust wall height, geogrid reinforcement length, crest surcharge, and backfill drainage to inspect conceptual Rankine earth pressure and external stability.
+        Adjust backfill friction angle, geogrid L/H ratio, snowmelt saturation, and chimney drainage to inspect conceptual FHWA GEC-11 sliding and hydrostatic stability.
       </div>
     </section>
 
@@ -223,8 +235,7 @@
     <!-- Discreet Info / Disclaimer & Credit Footer -->
     <footer class="hud-footer">
       <span class="footer-copy">
-        <strong>Educational visualization only</strong> — not for retaining wall design, construction approval, or PE sign-off.
-        Always follow project plans, geotechnical engineering, and a licensed PE.
+        <strong>Educational visualization only</strong> — not for retaining wall design, geotech approval, or PE sign-off. Defer to approved plans &amp; EOR.
         <span class="footer-credit">· Created by Julian Gomez</span>
       </span>
       <span class="footer-right">

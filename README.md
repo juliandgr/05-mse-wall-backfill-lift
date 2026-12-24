@@ -1,18 +1,15 @@
-# MSE Wall Stability — Winter Pass Diorama
+# MSE Retaining Wall & Drainage
 
-Interactive 3D geotechnical cutaway illustrating conceptual Mechanically Stabilized Earth (MSE) retaining wall external stability, simplified Rankine active earth pressure, geogrid reinforcement length (`L/H`), hydrostatic water buildup when drainage is blocked, and concrete facing panel bulging/tilt.
+Standalone interactive 3D cutaway diorama illustrating **FHWA GEC-11 / AASHTO LRFD Mechanically Stabilized Earth (MSE)** retaining wall stability: Rankine active slip-plane geometry (`45° + φ/2`), geogrid reinforcement length (`L/H ≥ 0.70`), select granular vs. wet clay backfill, and hydrostatic water thrust when chimney drainage is blocked.
 
-> **Disclaimer:** Conceptual educational visualization only. Not intended for retaining wall design, construction approval, or PE sign-off. Always follow project plans, geotechnical reports, and a licensed Professional Engineer (PE).
+> **Educational visualization only** — not for retaining wall design, geotechnical approval, or PE sign-off. Always defer to approved project plans, specifications, and a licensed Geotechnical/Structural PE.
 
 ## Features
 
-- **Snowy Winter Pass Biome:** Crisp icy daylight, snow-capped evergreens, lower snow apron, upper winter pass highway with guardrail and moving box truck (attached contact shadow), weepholes, and gentle snowfall.
-- **Simplified Rankine External Stability Physics:** Real-time calculation of active soil thrust, uniform surcharge thrust, hydrostatic water pressure (when drainage is blocked), sliding factor of safety (`FS_slide`), overturning factor of safety (`FS_OT`), and conceptual panel bulge.
-- **Interactive Cutaway Diagnostics:** 61° Rankine active slip wedge plane, geogrid reinforcement straps (color-coded against the slip wedge reach), 3D lateral force bars, hydrostatic blue water table volume, and stacked precast facing panels that bulge and tilt individually.
-- **Free-Orbit Camera Views:** One-shot smooth transitions between **Overview**, **Cutaway**, and **Facing** views that yield immediately when dragging/zooming.
-- **US Customary / SI Metric Units:** Live toggle (`ft/psf/k/ft/in` ↔ `m/kPa/kN/m/mm`).
-- **Performance & Mobile-First UX:** Cached shadow map (`shadowMap.autoUpdate = false`), capped Retina DPR (`1.5`), zero live-HUD backdrop blurs, loading screen, click-to-minimize FPS pill, single-row mobile telemetry bar, and compact bottom-sheet drawer.
-- **Showcase Video Export:** Built-in `MediaRecorder` compositor (`R` shortcut or discreet footer `Rec` trigger) supporting **1:1** / **16:9** at **1080p / 2K / 4K**.
+- **FHWA GEC-11 Geotechnical Model:** Adjust **Backfill Soil (`φ = 36° / 30° / 22°`)**, **Wall Height (`12–30 ft`)**, **Geogrid `L/H` Ratio (`0.40–0.90`)**, **Snowmelt Saturation (`0–90%`)**, **Traffic Surcharge (`0–450 psf`)**, and toggle **Chimney Drain** to evaluate external sliding (`FS_slide ≥ 1.50`), overturning (`FS_ot ≥ 2.00`), total lateral thrust, and facing bulge.
+- **Snowy Mountain Pass 3D Cutaway:** Staggered precast concrete MSE facing panels on a concrete leveling pad, Jersey barrier coping, 6 compacted lift strata, 6 tiers of color-coded horizontal geogrid straps (green anchored vs. red short), glowing Rankine slip plane, crushed-stone chimney drain + perforated PVC underdrain + animated weephole trickles, confined hydrostatic groundwater prism, upper 2-lane snowy highway with crest tension cracking, lower frontage road & toe ditch, 24 snow-capped alpine pines, and drifting snow flurries.
+- **Dual Unit System:** Live **US Customary / SI Metric** toggle (`ft`/`m`, `in`/`mm`, `psf`/`kPa`, `kip/ft`/`kN/m`).
+- **Discreet Video Export:** Press `R` (or click the small footer `Rec` trigger) to run a 16-second automated orbit export in `1:1` or `16:9` at `1080p`, `2K`, or `4K`.
 
 ## Local Development
 
@@ -21,15 +18,9 @@ npm install
 npm run dev
 ```
 
-Build for static deployment (`base: './'`):
+Build for static hosting (`base: './'`):
 
 ```bash
 npm run build
 npm run preview
 ```
-
-## Tech Stack
-
-- Vanilla JavaScript (ES Modules)
-- [Three.js](https://threejs.org/) (`WebGLRenderer`, `OrthographicCamera`, `OrbitControls`, `PCFSoftShadowMap`, `ACESFilmicToneMapping`)
-- [Vite](https://vite.dev/) (`base: './'`)

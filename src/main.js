@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import './style.css';
 
-import { buildMseDiorama } from './sceneBuilder.js';
-import { computeMseStability } from './mseMath.js';
-import { formatInches, formatLength, formatPressure, formatThrust } from './units.js';
+import { buildMseWallDiorama } from './sceneBuilder.js';
+import { evaluateMseWall } from './mseMath.js';
+import { formatFt, formatIn, formatPsf, formatThrust } from './units.js';
 import { ShowcaseRecorder } from './recorder.js';
 
 const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
@@ -14,16 +14,14 @@ const isMobileViewport = () => window.innerWidth <= 780;
 // 1. STATE & PRESETS
 // =========================================================================
 const PRESETS = {
-  stable: { wallHeightFt: 16, gridRatio: 0.75, surchargePsf: 250, waterPct: 15, drainageOn: true  },
-  short:  { wallHeightFt: 18, gridRatio: 0.45, surchargePsf: 300, waterPct: 20, drainageOn: true  },
-  hydro:  { wallHeightFt: 18, gridRatio: 0.50, surchargePsf: 400, waterPct: 85, drainageOn: false },
+  design: { soilType: 'granular', wallHeightFt: 22, strapRatio: 0.78, moisturePct: 35, surchargePsf: 250, drainageOn: true },
+  short:  { soilType: 'silty',    wallHeightFt: 24, strapRatio: 0.44, moisturePct: 45, surchargePsf: 350, drainageOn: true },
+  hydro:  { soilType: 'clay',     wallHeightFt: 26, strapRatio: 0.66, moisturePct: 85, surchargePsf: 350, drainageOn: false },
 };
 
 const state = {
-  ...PRESETS.stable,
-  showForceBars: true,
-  showSlipPlane: true,
-  showSnow: true,
+  ...PRESETS.design,
+  showTags: true,
   unitSystem: 'us',
 };
 
@@ -45,13 +43,13 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.06;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
-const BASE_FRUSTUM = 38;
+const BASE_FRUSTUM = 39;
 function getEffectiveFrustum(aspect) {
-  return aspect < 1 ? BASE_FRUSTUM / Math.max(0.58, aspect) : BASE_FRUSTUM;
+  return aspect < 1 ? BASE_FRUSTUM / Math.max(0.56, aspect) : BASE_FRUSTUM;
 }
 
 const initAspect = window.innerWidth / window.innerHeight;
@@ -64,7 +62,7 @@ const camera = new THREE.OrthographicCamera(
   0.1,
   240
 );
-camera.position.set(22, 18, 42);
+camera.position.set(24, 24, 38);
 
 function updateFrustum(aspect) {
   const f = getEffectiveFrustum(aspect);
@@ -79,50 +77,57 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.maxPolarAngle = Math.PI / 2.04;
-controls.minPolarAngle = 0.22;
+controls.minPolarAngle = 0.18;
 controls.minZoom = 0.65;
 controls.maxZoom = 2.6;
-controls.target.set(-3.0, 5.2, 0.0);
+controls.target.set(0.5, 4.0, 0.0);
 controls.update();
 
 const elLoadingScreen = document.getElementById('loading-screen');
 const elLoadingSub = document.getElementById('loading-sub');
-if (elLoadingSub) elLoadingSub.textContent = 'Building winter pass MSE wall…';
+if (elLoadingSub) elLoadingSub.textContent = 'Building snowy mountain pass…';
 
-const diorama = buildMseDiorama(scene, { isMobile: isCoarsePointer });
-// Pose all dynamic heights once before baking the initial static shadow map!
-diorama.update(state, computeMseStability(state), 0);
+const diorama = buildMseWallDiorama(scene, { isMobile: isCoarsePointer });
+diorama.update(state, evaluateMseWall(state), 0);
 renderer.shadowMap.needsUpdate = true;
 
 if (elLoadingSub) elLoadingSub.textContent = 'Compiling shaders…';
 renderer.compile(scene, camera);
 
 // =========================================================================
-// 3. DOM BINDINGS & FREE-ORBIT CAMERA VIEWS
+// 3. DOM BINDINGS & 3D PROJECTED TAGS
 // =========================================================================
 const elStatusPill = document.getElementById('status-pill');
 const elStatusText = document.getElementById('status-text');
 const elMetricSlide = document.getElementById('metric-slide');
 const elMetricOt = document.getElementById('metric-ot');
+const elMetricLh = document.getElementById('metric-lh');
 const elMetricThrust = document.getElementById('metric-thrust');
-const elMetricRatio = document.getElementById('metric-ratio');
 const elMetricBulge = document.getElementById('metric-bulge');
 const elAdvisory = document.getElementById('panel-advisory');
 
+const calloutLayer = document.getElementById('callout-layer');
+const tags = {
+  rankine: document.getElementById('tag-rankine'),
+  geogrid: document.getElementById('tag-geogrid'),
+  water: document.getElementById('tag-water'),
+  crest: document.getElementById('tag-crest'),
+};
+
+const ctrlSoil = document.getElementById('ctrl-soil');
 const ctrlHeight = document.getElementById('ctrl-height');
 const ctrlRatio = document.getElementById('ctrl-ratio');
-const ctrlSurcharge = document.getElementById('ctrl-surcharge');
-const ctrlWater = document.getElementById('ctrl-water');
+const ctrlMoist = document.getElementById('ctrl-moist');
+const ctrlSurch = document.getElementById('ctrl-surch');
 
+const valSoil = document.getElementById('val-soil');
 const valHeight = document.getElementById('val-height');
 const valRatio = document.getElementById('val-ratio');
-const valSurcharge = document.getElementById('val-surcharge');
-const valWater = document.getElementById('val-water');
+const valMoist = document.getElementById('val-moist');
+const valSurch = document.getElementById('val-surch');
 
 const chkDrain = document.getElementById('chk-drain');
-const chkPressure = document.getElementById('chk-pressure');
-const chkWedge = document.getElementById('chk-wedge');
-const chkSnow = document.getElementById('chk-snow');
+const chkTags = document.getElementById('chk-tags');
 
 const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
 const camBtns = Array.from(document.querySelectorAll('.cam-btn'));
@@ -140,9 +145,9 @@ btnPanelToggle.addEventListener('click', () => {
 });
 
 const CAM_VIEWS = {
-  overview: { pos: new THREE.Vector3(22, 18, 42), target: new THREE.Vector3(-3.0, 5.2, 0.0), zoom: 1.0 },
-  cutaway:  { pos: new THREE.Vector3(-1.5, 6.2, 44), target: new THREE.Vector3(-1.8, 5.4, 0.0), zoom: 1.12 },
-  facing:   { pos: new THREE.Vector3(36, 10.5, 16), target: new THREE.Vector3(-2.0, 5.5, 0.0), zoom: 1.25 },
+  overview: { pos: new THREE.Vector3(24, 24, 38), target: new THREE.Vector3(0.5, 4.0, 0.0), zoom: 1.0 },
+  cutaway:  { pos: new THREE.Vector3(-2, 6.0, 46), target: new THREE.Vector3(-4.0, 4.2, 0.0), zoom: 1.42 },
+  facing:   { pos: new THREE.Vector3(36, 12, 18), target: new THREE.Vector3(2.0, 4.2, 0.0), zoom: 1.38 },
 };
 let camTransition = null;
 controls.addEventListener('start', () => { camTransition = null; });
@@ -156,11 +161,18 @@ camBtns.forEach((btn) => {
 });
 
 function syncReadouts() {
-  valHeight.textContent = formatLength(state.wallHeightFt, state.unitSystem, 1);
-  valRatio.textContent = `${state.gridRatio.toFixed(2)} H`;
-  valSurcharge.textContent = formatPressure(state.surchargePsf, state.unitSystem);
-  valWater.textContent = `${state.waterPct}%`;
-  elMetricRatio.textContent = `${state.gridRatio.toFixed(2)}H`;
+  const evalRes = evaluateMseWall(state);
+  valSoil.textContent = `${evalRes.soil.phiDeg}°`;
+  valHeight.textContent = formatFt(state.wallHeightFt, state.unitSystem);
+  valRatio.textContent = `${state.strapRatio.toFixed(2)} (${formatFt(evalRes.L, state.unitSystem)})`;
+  valMoist.textContent = `${Math.round(state.moisturePct)}%`;
+  valSurch.textContent = formatPsf(state.surchargePsf, state.unitSystem);
+
+  elMetricSlide.textContent = evalRes.fsSlide.toFixed(2);
+  elMetricOt.textContent = evalRes.fsOverturn.toFixed(2);
+  elMetricLh.textContent = state.strapRatio.toFixed(2);
+  elMetricThrust.textContent = formatThrust(evalRes.pTotalKipFt, state.unitSystem);
+  elMetricBulge.textContent = formatIn(evalRes.facingBulgeIn, state.unitSystem);
 }
 
 function clearPresets() { presetBtns.forEach((b) => b.classList.remove('is-active')); }
@@ -168,10 +180,11 @@ function applyPreset(name) {
   const p = PRESETS[name];
   if (!p) return;
   Object.assign(state, p);
+  ctrlSoil.value = state.soilType;
   ctrlHeight.value = String(state.wallHeightFt);
-  ctrlRatio.value = String(state.gridRatio);
-  ctrlSurcharge.value = String(state.surchargePsf);
-  ctrlWater.value = String(state.waterPct);
+  ctrlRatio.value = String(state.strapRatio);
+  ctrlMoist.value = String(state.moisturePct);
+  ctrlSurch.value = String(state.surchargePsf);
   chkDrain.checked = state.drainageOn;
   presetBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.preset === name));
   renderer.shadowMap.needsUpdate = true;
@@ -179,15 +192,16 @@ function applyPreset(name) {
 }
 
 presetBtns.forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
-ctrlHeight.addEventListener('input', () => { state.wallHeightFt = Number(ctrlHeight.value); renderer.shadowMap.needsUpdate = true; clearPresets(); syncReadouts(); });
-ctrlRatio.addEventListener('input', () => { state.gridRatio = Number(ctrlRatio.value); clearPresets(); syncReadouts(); });
-ctrlSurcharge.addEventListener('input', () => { state.surchargePsf = Number(ctrlSurcharge.value); clearPresets(); syncReadouts(); });
-ctrlWater.addEventListener('input', () => { state.waterPct = Number(ctrlWater.value); clearPresets(); syncReadouts(); });
-
-chkDrain.addEventListener('change', () => { state.drainageOn = chkDrain.checked; clearPresets(); });
-chkPressure.addEventListener('change', () => (state.showForceBars = chkPressure.checked));
-chkWedge.addEventListener('change', () => (state.showSlipPlane = chkWedge.checked));
-chkSnow.addEventListener('change', () => (state.showSnow = chkSnow.checked));
+ctrlSoil.addEventListener('change', () => { state.soilType = ctrlSoil.value; clearPresets(); syncReadouts(); });
+ctrlHeight.addEventListener('input', () => { state.wallHeightFt = Number(ctrlHeight.value); clearPresets(); renderer.shadowMap.needsUpdate = true; syncReadouts(); });
+ctrlRatio.addEventListener('input', () => { state.strapRatio = Number(ctrlRatio.value); clearPresets(); syncReadouts(); });
+ctrlMoist.addEventListener('input', () => { state.moisturePct = Number(ctrlMoist.value); clearPresets(); syncReadouts(); });
+ctrlSurch.addEventListener('input', () => { state.surchargePsf = Number(ctrlSurch.value); clearPresets(); syncReadouts(); });
+chkDrain.addEventListener('change', () => { state.drainageOn = chkDrain.checked; clearPresets(); renderer.shadowMap.needsUpdate = true; syncReadouts(); });
+chkTags.addEventListener('change', () => {
+  state.showTags = chkTags.checked;
+  calloutLayer.style.display = state.showTags ? 'block' : 'none';
+});
 
 unitBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -303,20 +317,24 @@ window.addEventListener('resize', () => {
 });
 
 // =========================================================================
-// 5. MAIN LOOP
+// 5. MAIN LOOP + PROJECTED 3D TAGS
 // =========================================================================
+const _proj = new THREE.Vector3();
+function updateTag(el, anchor, text, status) {
+  if (!el || !state.showTags) return;
+  _proj.copy(anchor).project(camera);
+  const x = (_proj.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-_proj.y * 0.5 + 0.5) * window.innerHeight;
+  el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  el.textContent = text;
+  el.classList.toggle('is-warn', status === 'warn');
+  el.classList.toggle('is-fail', status === 'fail');
+}
+
 let lastHudTick = 0;
 let fpsFrames = 0;
 let fpsSampleStart = performance.now();
 let warmupFrames = 0;
-let latestTelemetry = {
-  fsSlide: 2.0,
-  fsOverturn: 2.8,
-  pTotalKip: 6.0,
-  bulgeIn: 0.2,
-  isCritical: false,
-  isMarginal: false,
-};
 
 function animate(nowMs) {
   requestAnimationFrame(animate);
@@ -333,41 +351,21 @@ function animate(nowMs) {
     fpsDot.classList.toggle('is-low', fps < 30);
   }
 
-  const mse = computeMseStability(state);
-  diorama.update(state, mse, timeSec);
-
-  latestTelemetry.fsSlide = mse.fsSlide;
-  latestTelemetry.fsOverturn = mse.fsOverturn;
-  latestTelemetry.pTotalKip = mse.pTotalKip;
-  latestTelemetry.bulgeIn = mse.bulgeIn;
-  latestTelemetry.isCritical = mse.isCritical;
-  latestTelemetry.isMarginal = mse.isMarginal;
+  const evalRes = evaluateMseWall(state);
+  diorama.update(state, evalRes, timeSec);
 
   if (nowMs - lastHudTick > 90) {
     lastHudTick = nowMs;
-    elMetricSlide.textContent = mse.fsSlide.toFixed(2);
-    elMetricOt.textContent = mse.fsOverturn.toFixed(2);
-    elMetricThrust.textContent = formatThrust(mse.pTotalKip, state.unitSystem);
-    elMetricBulge.textContent = formatInches(mse.bulgeIn, state.unitSystem, 1);
-
     elStatusPill.classList.remove('is-clear', 'is-caution', 'is-danger');
-    if (mse.isCritical) {
-      elStatusPill.classList.add('is-danger');
-      elStatusText.textContent = state.drainageOn ? 'High Thrust / Short Grid' : 'Hydrostatic Thrust Fail';
-      elAdvisory.textContent = `Conceptual FS below typical reference (Slide ${mse.fsSlide.toFixed(2)}, OT ${mse.fsOverturn.toFixed(2)}). ${state.drainageOn ? 'Lengthen geogrid behind the 61° slip plane.' : 'Blocked drainage builds hydrostatic pressure behind facing panels.'}`;
-    } else if (mse.isMarginal) {
-      elStatusPill.classList.add('is-caution');
-      elStatusText.textContent = 'Marginal Stability';
-      elAdvisory.textContent = `Approaching reference external stability ratios (Slide ${mse.fsSlide.toFixed(2)}, OT ${mse.fsOverturn.toFixed(2)}). Review geogrid ratio L/H and surcharge with Engineer of Record.`;
-    } else {
-      elStatusPill.classList.add('is-clear');
-      elStatusText.textContent = 'Stable Conceptual Wall';
-      elAdvisory.textContent = `Reinforced mass resists active thrust with drainage open (Slide ${mse.fsSlide.toFixed(2)}, OT ${mse.fsOverturn.toFixed(2)}). Try "Hydro Fail" to see hydrostatic bulging.`;
-    }
+    if (evalRes.overallStatus === 'fail') elStatusPill.classList.add('is-danger');
+    else if (evalRes.overallStatus === 'warn') elStatusPill.classList.add('is-caution');
+    else elStatusPill.classList.add('is-clear');
+    elStatusText.textContent = evalRes.statusLabel;
+    elAdvisory.textContent = evalRes.advisory;
   }
 
   if (recorder.recording) {
-    recorder.tick({ camera, controls, scene, state, telemetry: latestTelemetry, updateFrustum });
+    recorder.tick({ camera, controls, scene, state, evalRes, updateFrustum });
   } else {
     if (camTransition) {
       camera.position.lerp(camTransition.pos, 0.12);
@@ -380,6 +378,21 @@ function animate(nowMs) {
     }
     controls.update();
     renderer.render(scene, camera);
+
+    updateTag(tags.rankine, diorama.anchors.rankine, `Rankine Slip ${evalRes.rankineDeg.toFixed(0)}°`, evalRes.overallStatus);
+    updateTag(tags.geogrid, diorama.anchors.geogrid, `Geogrid L/H ${state.strapRatio.toFixed(2)}`, evalRes.strapsAnchored ? 'ok' : 'fail');
+    updateTag(
+      tags.water,
+      diorama.anchors.water,
+      state.drainageOn ? 'Chimney Drain ON' : `Hydrostatic ${formatFt(evalRes.waterHeightFt, state.unitSystem)}`,
+      state.drainageOn ? 'ok' : 'fail'
+    );
+    updateTag(
+      tags.crest,
+      diorama.anchors.crest,
+      evalRes.crestSettleIn > 0.4 ? `Crest Crack · -${formatIn(evalRes.crestSettleIn, state.unitSystem)}` : `FS_slide ${evalRes.fsSlide.toFixed(2)}`,
+      evalRes.overallStatus
+    );
   }
 
   if (warmupFrames < 3) {
